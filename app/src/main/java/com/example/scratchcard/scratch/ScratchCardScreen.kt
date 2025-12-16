@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,13 +84,13 @@ fun ScratchCardScreen(navController: NavController) {
                     modifier = Modifier
                         .size(180.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFE0E0E0)),
+                        .background(Color(0xFFE0E0E0))
+                        .clickable { showOverlay = true }, // Make the whole box clickable
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Tap card to scratch",
                         color = Color.Red,
-                        modifier = Modifier.clickable { showOverlay = true }
                     )
                 }
             }
@@ -125,19 +127,20 @@ fun ScratchCardScreen(navController: NavController) {
                         },
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .offset(y = 8.dp)
+                            .padding(top = 8.dp) // Use padding for consistent spacing
                             .size(36.dp)
                             .background(Color.Black.copy(0.6f), CircleShape)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
                     }
 
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = 48.dp, start = 20.dp, end = 20.dp, bottom = 20.dp),
+                            .padding(top = 56.dp, start = 20.dp, end = 20.dp, bottom = 20.dp), // Increased top padding
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween
+                        // 🔥 1. Changed vertical arrangement
+                        verticalArrangement = Arrangement.Top
                     ) {
 
                         /* SCRATCH AREA */
@@ -174,13 +177,12 @@ fun ScratchCardScreen(navController: NavController) {
                                         .pointerInput(Unit) {
                                             detectDragGestures(
                                                 onDragStart = { points.add(it) },
+                                                onDragEnd = { points.clear() }, // 🔥 Clear points on drag end
                                                 onDrag = { change, _ ->
                                                     points.add(change.position)
 
                                                     if (points.size >= 3) {
-                                                        val p1 = points[points.size - 3]
-                                                        val p2 = points[points.size - 2]
-                                                        val p3 = points.last()
+                                                        val (p1, p2, p3) = points.takeLast(3)
 
                                                         val mid1 = Offset((p1.x + p2.x) / 2, (p1.y + p2.y) / 2)
                                                         val mid2 = Offset((p2.x + p3.x) / 2, (p2.y + p3.y) / 2)
@@ -207,29 +209,35 @@ fun ScratchCardScreen(navController: NavController) {
                                     drawPath(
                                         scratchPath.value,
                                         Color.Transparent,
-                                        style = Stroke(60f, cap = StrokeCap.Round),
+                                        style = Stroke(60f, cap = StrokeCap.Round, join = StrokeJoin.Round), // Added join
                                         blendMode = BlendMode.Clear
                                     )
                                 }
                             }
                         }
 
-                        if (scratchedEnough) {
-                            Button(
-                                onClick = {
-                                    Toast.makeText(context, "Offer Claimed 🎉", Toast.LENGTH_SHORT).show()
-                                    showOverlay = false
-                                    navController.navigate(Routes.HOME) {
-                                        popUpTo(Routes.SCRATCH) { inclusive = true }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Claim Offer")
-                            }
+                        // 🔥 2. Add a weighted Spacer to push content apart
+                        Spacer(modifier = Modifier.weight(1f))
 
-                            TextButton(onClick = { showTerms = true }) {
-                                Text("Terms & Conditions")
+                        // This Column now holds the buttons at the bottom
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (scratchedEnough) {
+                                Button(
+                                    onClick = {
+                                        Toast.makeText(context, "Offer Claimed 🎉", Toast.LENGTH_SHORT).show()
+                                        showOverlay = false
+                                        navController.navigate(Routes.HOME) {
+                                            popUpTo(Routes.SCRATCH) { inclusive = true }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Claim Offer")
+                                }
+
+                                TextButton(onClick = { showTerms = true }) {
+                                    Text("Terms & Conditions")
+                                }
                             }
                         }
                     }
